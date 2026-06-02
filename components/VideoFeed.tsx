@@ -29,8 +29,9 @@ const MOCK_VIDEOS: VideoData[] = [
 ];
 
 export default function VideoFeed() {
-  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const [activeVideoId, setActiveVideoId] = useState<string | null>('1');
   const containerRef = useRef<HTMLDivElement>(null);
+  const [allVideosMuted, setAllVideosMuted] = useState(true);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -71,7 +72,9 @@ export default function VideoFeed() {
         <div key={video.id} data-id={video.id} className="snap-start">
           <VideoCard 
             video={video} 
-            isActive={video.id === activeVideoId} 
+            isActive={video.id === activeVideoId}
+            isMuted={allVideosMuted}
+            setIsMuted={setAllVideosMuted} 
           />
         </div>
       ))}

@@ -1,15 +1,17 @@
 'use client';
 
 import React, {useRef, useState, useEffect} from "react";
-import {Heart, MessageCircle, Share2, Play} from "lucide-react";
+import {Heart, MessageCircle, Share2, Play, VolumeX, Volume2} from "lucide-react";
 import { VideoData } from "@/types";
 
 interface VideoCardProps {
     video : VideoData;
     isActive: boolean;
+    isMuted: boolean;
+    setIsMuted: (muted: boolean) => void;
 }
 
-export default function VideoCard({ video, isActive }: VideoCardProps) {
+export default function VideoCard({ video, isActive, isMuted, setIsMuted }: VideoCardProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
@@ -19,15 +21,23 @@ export default function VideoCard({ video, isActive }: VideoCardProps) {
     if (!videoRef.current) return;
 
     if (isActive) {
-      videoRef.current.play()
-        .then(() => setIsPlaying(true))
-        .catch((err) => console.log("Hành động Play bị chặn:", err));
+      videoRef.current.muted = isMuted; 
+      
+      const playPromise = videoRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => setIsPlaying(true))
+          .catch((err) => {
+            console.log("Hành động Play tự động bị chặn hoặc chưa sẵn sàng:", err);
+            setIsPlaying(false);
+          });
+      }
     } else {
       videoRef.current.pause();
       videoRef.current.currentTime = 0;
       setIsPlaying(false);
     }
-  }, [isActive]);
+  }, [isActive, isMuted]);
 
   const handleVideoClick = () => {
     if (!videoRef.current) return;
@@ -49,6 +59,10 @@ export default function VideoCard({ video, isActive }: VideoCardProps) {
     }
     setIsLiked(!isLiked);
   };
+  const toggleMute = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsMuted(!isMuted);
+  };
   return (
     <div className="w-full h-screen bg-black flex justify-center items-center snap-start relative">
       <div className="relative w-full h-full md:max-w-[450px] md:h-[85vh] md:rounded-xl overflow-hidden bg-zinc-950">
@@ -59,16 +73,27 @@ export default function VideoCard({ video, isActive }: VideoCardProps) {
           className="w-full h-full object-cover cursor-pointer"
           loop
           playsInline
-          muted 
+          muted={isMuted}
           onClick={handleVideoClick}
         />
+
 
         {!isPlaying && (
           <div className="absolute inset-0 flex justify-center items-center pointer-events-none bg-black/10">
             <Play className="w-14 h-14 text-white/80" />
           </div>
         )}
-
+        <button
+          onClick={toggleMute}
+          className="absolute top-4 right-4 z-20 flex items-center gap-2 p-2 rounded-full bg-black/50 text-white backdrop-blur-sm transition-transform active:scale-95"
+        >
+          {isMuted && (
+            <span className="text-[10px] font-medium px-1 animate-pulse hidden sm:inline">
+              Bấm để bật âm thanh
+            </span>
+          )}
+          {isMuted ? <VolumeX className="w-5 h-5 text-red-400" /> : <Volume2 className="w-5 h-5 text-green-400" />}
+        </button>
         <div className="absolute bottom-4 left-4 right-16 text-white z-10 pointer-events-none">
           <h3 className="font-bold text-base">@{video.authorName}</h3>
           <p className="text-sm mt-1 text-gray-200 line-clamp-2">{video.description}</p>
